@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -21,6 +22,14 @@ FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
 MEDIA_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm"}
 CHUNK = 256 * 1024
 ANSI_RE = re.compile(r"\x1b?\[[0-9;]*m")
+
+# Websites allowed to call this backend (the Vercel frontend and local pages)
+ALLOWED_ORIGINS = [
+    "https://frontend-two-taupe-38.vercel.app",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://localhost:5173",
+]
 
 state: dict = {"songs": {}}
 
@@ -40,6 +49,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Offline Karaoke", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def get_song(sid: str) -> Song:
